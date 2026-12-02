@@ -1,3 +1,4 @@
+// v3 (2. 12. 2026): darilni kompleti – vrsta »Darilni kompleti« prva, razdelka »V kompletu« in »Brezplačno v kompletu«, opomba o naročilu pri dobavitelju
 // NAJS Shop – generator podstrani izdelkov (v2, 26. 11. 2026: + izdelki/google-feed.xml za Google Merchant Center; ime brez podvajanja linije, npr. Kemon Yo Cond)
 // v1 (26. 11. 2026)
 // Iz baze (Supabase, javni bralni ključ – isti kot v trgovini) ustvari:
@@ -17,7 +18,8 @@ const DANES = new Date().toISOString().slice(0, 10);
 
 const LINIJA = { "Actyva (Kemon)": "Kemon Actyva", "Kemon Hair Care": "Kemon Hair Care", "Kemon Hair Style": "Kemon Hair Style", "Yo Cond (Kemon)": "Kemon Yo Cond", "Krtače": "Olivia Garden", "milk_shake": "milk_shake" };
 const ZNAMKA = { "Actyva (Kemon)": "Kemon", "Kemon Hair Care": "Kemon", "Kemon Hair Style": "Kemon", "Yo Cond (Kemon)": "Kemon", "Krtače": "Olivia Garden", "milk_shake": "milk_shake" };
-const VRSTE = ["Šamponi", "Balzami in maske", "Nega brez izpiranja", "Olja in serumi", "Nega lasišča", "Oblikovanje", "Barvni balzami", "Krtače", "Za roke", "Dodatki"];
+const KOMPLET = "Darilni kompleti";   // 2. 12. 2026: darilni kompleti (vsebina, darila)
+const VRSTE = [KOMPLET, "Šamponi", "Balzami in maske", "Nega brez izpiranja", "Olja in serumi", "Nega lasišča", "Oblikovanje", "Barvni balzami", "Krtače", "Za roke", "Dodatki"];
 const O_LINIJI = {
   "Actyva (Kemon)": "Kemon Actyva je profesionalna linija italijanske družinske tovarne Kemon. V vsakem izdelku je patentirani Velian Complex iz štirih rastlin, ki jih Kemon ekološko goji na svojih poljih. Linija ima certifikat ICEA Vegan in je dermatološko testirana; stekleničke so do 50 % iz reciklirane plastike.",
   "Kemon Hair Care": "Kemon Hair Care je linija za vsakodnevno nego s prijetnimi dišavami in lahkimi teksturami. Vsaka podlinija ima svojo ključno sestavino za določeno potrebo las in lasišča.",
@@ -35,7 +37,7 @@ const hashTrgovine = (ime) => "#" + encodeURIComponent(ime.toLowerCase().replace
 const skrajsaj = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + " …" : t; };
 
 async function preberiArtikle() {
-  const url = `${SB_URL}/rest/v1/artikli?select=id,naziv,cena,opis,slika_url,kategorija,velikost,skupina,barva,barva_hex,vrsta,potrebe,priporoceno,sort_order,kljucna_sestavina,zakaj,navodila,funkcija&aktiven=eq.true&prikazi_na_spletu=eq.true&order=sort_order`;
+  const url = `${SB_URL}/rest/v1/artikli?select=id,naziv,cena,opis,slika_url,kategorija,velikost,skupina,barva,barva_hex,vrsta,potrebe,priporoceno,sort_order,kljucna_sestavina,zakaj,navodila,funkcija,vsebina,darila&aktiven=eq.true&prikazi_na_spletu=eq.true&order=sort_order`;
   const r = await fetch(url, { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
   if (!r.ok) throw new Error("Baza ni odgovorila: " + r.status + " " + (await r.text()).slice(0, 200));
   const a = await r.json();
@@ -159,6 +161,15 @@ function karticaHtml(c) {
 <div class="kt"><div class="kl">${esc(c.linija)}</div><div class="ki">${esc(c.ime)}</div>${c.glavna.funkcija ? `<div class="kf">${esc(c.glavna.funkcija)}</div>` : ""}<div class="kc">${c.min !== c.max ? "od " : ""}${eur(c.min)}</div></div></a>`;
 }
 
+const vrstice = (t) => String(t || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
+function kompletHtml(g) {
+  const vs = vrstice(g.vsebina), dr = vrstice(g.darila);
+  let vr = 0, vsi = true;
+  for (const x of dr) { const m = x.match(/\((\d+[.,]\d{2})\s*€\)/); if (m) vr += parseFloat(m[1].replace(",", ".")); else if (!/škatla/i.test(x)) vsi = false; }
+  return (vs.length ? `<h2>V kompletu</h2><ul>${vs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "")
+    + (dr.length ? `<div class="zakaj"><h2>Brezplačno v kompletu${vr && vsi ? " – vrednost " + eur(vr) : ""}</h2><ul style="margin:0">${dr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "");
+}
+
 function stranIzdelka(c, vse) {
   const g = c.glavna;
   const naslov = `${c.polnoIme}${g.funkcija ? " – " + g.funkcija : ""} | Najs Shop`;
@@ -198,11 +209,12 @@ function stranIzdelka(c, vse) {
     <ul class="dostava"><li>Brezplačen prevzem v salonu v Škofji Loki</li><li>Dostava po Sloveniji 3,99 € – nad 50 € brezplačno</li><li>Plačilo s kartico, s QR kodo ali po povzetju</li></ul>
     ${g.zakaj ? `<div class="zakaj"><h2>Zakaj deluje</h2><p style="margin:0">${krepko(g.zakaj)}</p></div>` : ""}
     ${g.opis ? `<h2>Opis</h2><p>${esc(g.opis)}</p>` : ""}
+    ${c.vrsta === KOMPLET ? kompletHtml(g) : ""}
     ${g.kljucna_sestavina ? `<h2>Ključna sestavina</h2><p>${esc(g.kljucna_sestavina)}</p>` : ""}
     ${g.navodila ? `<h2>Navodila za uporabo</h2><p>${esc(g.navodila)}</p>` : ""}
     ${c.potrebe.length ? `<h2>Primerno za</h2><ul class="oznake">${c.potrebe.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
     ${O_LINIJI[c.kategorija] ? `<h2>O liniji ${esc(c.linija)}</h2><p>${esc(O_LINIJI[c.kategorija])}</p>` : ""}
-    <p class="nasvet">Ta izdelek uporabljam tudi v salonu. Če niste prepričani, ali je pravi za vaše lase, me pokličite na <a href="tel:+38631217361">031 217 361</a> ali me vprašajte ob naslednjem obisku. – Nataša</p>
+    ${c.vrsta === KOMPLET ? `<p class="nasvet">Darilni komplet naročim pri dobavitelju posebej za vas – rok odpreme vam sporočim ob potrditvi naročila. Slika je simbolična, darilna embalaža se lahko razlikuje. Koda za popust iz novičk za darilne komplete ne velja. – Nataša</p>` : `<p class="nasvet">Ta izdelek uporabljam tudi v salonu. Če niste prepričani, ali je pravi za vaše lase, me pokličite na <a href="tel:+38631217361">031 217 361</a> ali me vprašajte ob naslednjem obisku. – Nataša</p>`}
   </div>
 </article>
 ${podobni.length ? `<section class="podobni"><h2>Morda vas zanima tudi</h2><div class="mreza">${podobni.map(karticaHtml).join("")}</div></section>` : ""}
