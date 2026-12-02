@@ -8,9 +8,45 @@
   </url>
   <url>
     <loc>https://najsshop.si/izdelki/</loc>
-    <lastmod>2026-11-25</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://najsshop.si/izdelki/kemon-actyva-darilni-komplet-colore-brillante-anti-yellow/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://najsshop.si/izdelki/kemon-actyva-darilni-komplet-nutrizione/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://najsshop.si/izdelki/kemon-actyva-darilni-komplet-volume-e-corposita/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://najsshop.si/izdelki/kemon-hair-care-darilni-komplet-kids/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://najsshop.si/izdelki/kemon-hair-care-darilni-komplet-energy/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://najsshop.si/izdelki/kemon-hair-care-darilni-komplet-curly/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://najsshop.si/izdelki/kemon-actyva-bellessere-balm/</loc>
@@ -433,6 +469,18 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://najsshop.si/izdelki/kemon-hair-care-shine-in-smooth-shampoo/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://najsshop.si/izdelki/kemon-hair-care-shine-in-smooth-mask/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://najsshop.si/izdelki/kemon-hair-style-dreamfix/</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
@@ -493,13 +541,13 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://najsshop.si/izdelki/kemon-yo-cond/</loc>
+    <loc>https://najsshop.si/izdelki/kemon-actyva-refill-bottle/</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://najsshop.si/izdelki/kemon-actyva-refill-bottle/</loc>
+    <loc>https://najsshop.si/izdelki/kemon-yo-cond/</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
