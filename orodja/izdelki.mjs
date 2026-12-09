@@ -1,3 +1,4 @@
+// v4 (9. 12. 2026): opis (meta description) največ 155 znakov (Bing: »Meta Description too long«); v ponudbi podatki o dostavi in vračilu (shippingDetails, hasMerchantReturnPolicy); IndexNow – spremenjene strani sporoči Bingu (seznam v datoteko INDEXNOW_SEZNAM, pošlje orodja/indexnow.mjs)
 // v3 (2. 12. 2026): darilni kompleti – vrsta »Darilni kompleti« prva, razdelka »V kompletu« in »Brezplačno v kompletu«, opomba o naročilu pri dobavitelju
 // NAJS Shop – generator podstrani izdelkov (v2, 26. 11. 2026: + izdelki/google-feed.xml za Google Merchant Center; ime brez podvajanja linije, npr. Kemon Yo Cond)
 // v1 (26. 11. 2026)
@@ -35,6 +36,26 @@ const slikaUrl = (u) => { u = String(u || ""); return /^(https?:|data:)/.test(u)
 const slug = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " in ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const hashTrgovine = (ime) => "#" + encodeURIComponent(ime.toLowerCase().replace(/\s+/g, "-"));   // enako kot preberiHash() v trgovini
 const skrajsaj = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + " …" : t; };
+
+// v4: meta opis – Bing in Google prikažeta do ~160 znakov
+const OPIS_MAX = 155;
+// v4: dostava in vračilo za Google (enako kot v trgovini in pogojih: poštnina 3,99 €, nad 50 € brezplačno; odstop 14 dni, stroške vračila nosi kupec)
+const POSTNINA = 3.99, BREZPLACNO_NAD = 50;
+const dostava = (cena, komplet) => ({
+  "@type": "OfferShippingDetails",
+  shippingRate: { "@type": "MonetaryAmount", value: (cena >= BREZPLACNO_NAD ? 0 : POSTNINA).toFixed(2), currency: "EUR" },
+  shippingDestination: { "@type": "DefinedRegion", addressCountry: "SI" },
+  deliveryTime: { "@type": "ShippingDeliveryTime",
+    handlingTime: { "@type": "QuantitativeValue", minValue: komplet ? 3 : 1, maxValue: komplet ? 5 : 2, unitCode: "DAY" },
+    transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" } },
+});
+const VRACILO = {
+  "@type": "MerchantReturnPolicy", applicableCountry: "SI",
+  returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 14,
+  returnMethod: ["https://schema.org/ReturnByMail", "https://schema.org/ReturnInStore"],
+  returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+  merchantReturnLink: "https://najs.si/pogoji.html#odstop",
+};
 
 async function preberiArtikle() {
   const url = `${SB_URL}/rest/v1/artikli?select=id,naziv,cena,opis,slika_url,kategorija,velikost,skupina,barva,barva_hex,vrsta,potrebe,priporoceno,sort_order,kljucna_sestavina,zakaj,navodila,funkcija,vsebina,darila&aktiven=eq.true&prikazi_na_spletu=eq.true&order=sort_order`;
@@ -173,7 +194,8 @@ function kompletHtml(g) {
 function stranIzdelka(c, vse) {
   const g = c.glavna;
   const naslov = `${c.polnoIme}${g.funkcija ? " – " + g.funkcija : ""} | Najs Shop`;
-  const opis = skrajsaj(`${g.funkcija ? g.funkcija + ". " : ""}${brezZvezdic(g.opis)}`, 120) + ` Cena ${c.min !== c.max ? "od " : ""}${eur(c.min)}. Prevzem v Škofji Loki ali dostava po Sloveniji.`;
+  const rep = ` Cena ${c.min !== c.max ? "od " : ""}${eur(c.min)}. Prevzem v Škofji Loki ali dostava po Sloveniji.`;
+  const opis = skrajsaj(`${g.funkcija ? g.funkcija + ". " : ""}${brezZvezdic(g.opis)}`, OPIS_MAX - rep.length) + rep;
   const vari = c.variante.map((v) => c.barvna
     ? `<li><span class="krog" style="background:${esc(v.barva_hex || "#ccc")}"></span>${esc(v.barva)} · <b data-cena-id="${v.id}">${eur(v.cena)}</b></li>`
     : `<li>${esc(v.velikost || "")} · <b data-cena-id="${v.id}">${eur(v.cena)}</b></li>`).join("");
@@ -188,7 +210,8 @@ function stranIzdelka(c, vse) {
     brand: { "@type": "Brand", name: c.znamka }, category: c.vrsta,
     offers: c.variante.map((v) => ({ "@type": "Offer", name: v.barva || v.velikost || c.ime, sku: String(v.id), price: Number(v.cena).toFixed(2), priceCurrency: "EUR",
       availability: "https://schema.org/InStock", itemCondition: "https://schema.org/NewCondition", url: c.url,
-      seller: { "@type": "Organization", name: "Frizerski studio Najs, Nataša Markuta s.p." } })),
+      seller: { "@type": "Organization", name: "Frizerski studio Najs, Nataša Markuta s.p." },
+      shippingDetails: dostava(Number(v.cena), c.vrsta === KOMPLET), hasMerchantReturnPolicy: VRACILO })),
   }, {
     "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Najs Shop", item: DOMENA + "/" },
@@ -241,7 +264,7 @@ function stranSeznama(kartice) {
 ${po.map(([v, s]) => `<section class="skupina"><h2>${esc(v)}</h2><div class="mreza">${s.map(karticaHtml).join("")}</div></section>`).join("\n")}
 </main>`;
   const ld = [{ "@context": "https://schema.org", "@type": "ItemList", name: "Izdelki Najs Shop", itemListElement: kartice.sort((a, b) => a.sort - b.sort).map((c, i) => ({ "@type": "ListItem", position: i + 1, url: c.url, name: c.polnoIme })) }];
-  return ogrodje({ naslov: "Vsi izdelki – profesionalna nega las Kemon | Najs Shop", opis: `Vsi izdelki spletne trgovine Najs Shop (${kartice.length}): šamponi, maske, nega brez izpiranja, olja, styling in barvni balzami Kemon. Prevzem v Škofji Loki ali dostava po Sloveniji.`, url, slika: "https://najsshop.si/og-najsshop-v2.jpg", vsebina, ld });
+  return ogrodje({ naslov: "Vsi izdelki – profesionalna nega las Kemon | Najs Shop", opis: `Vsi izdelki Najs Shop (${kartice.length}): šamponi, maske, nega brez izpiranja, olja, styling in barvni balzami Kemon. Prevzem v Škofji Loki ali dostava po Sloveniji.`, url, slika: "https://najsshop.si/og-najsshop-v2.jpg", vsebina, ld });
 }
 
 
@@ -321,6 +344,16 @@ async function main() {
   const poti = {}; for (const c of kartice) poti[c.kljuc] = c.slug;
   zapisi("izdelki/poti.json", JSON.stringify(poti) + "\n", spremembe);
   zapisi("izdelki/google-feed.xml", googleFeed(kartice), spremembe);
+  // v4: IndexNow – seznam spremenjenih strani (pošlje orodja/indexnow.mjs po objavi)
+  if (process.env.INDEXNOW_SEZNAM) {
+    const urls = new Set();
+    for (const s of spremembe) {
+      if (s === "izdelki/index.html") urls.add(DOMENA + "/izdelki/");
+      else if (/^izdelki\/[^/]+\/index\.html$/.test(s)) urls.add(DOMENA + "/" + s.replace(/index\.html$/, ""));
+      else if (s.startsWith("odstranjeno: ")) urls.add(DOMENA + "/" + s.slice(13) + "/");
+    }
+    fs.writeFileSync(process.env.INDEXNOW_SEZNAM, JSON.stringify([...urls]));
+  }
   console.log(`Izdelkov: ${art.length}, strani: ${kartice.length}, spremenjenih datotek: ${spremembe.length}`);
   spremembe.slice(0, 50).forEach((s) => console.log("  " + s));
 }
